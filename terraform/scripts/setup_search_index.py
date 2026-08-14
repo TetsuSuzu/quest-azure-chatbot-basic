@@ -94,7 +94,7 @@ def create_index():
                 {
                     "name": "default",
                     "prioritizedFields": {
-                        "contentFields": [{"fieldName": "content"}],
+                        "prioritizedContentFields": [{"fieldName": "content"}],
                     },
                 }
             ]

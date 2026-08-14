@@ -10,7 +10,10 @@ resource "null_resource" "search_index_setup" {
   }
 
   provisioner "local-exec" {
-    command = "python \"${path.module}/scripts/setup_search_index.py\""
+    # Windows(cmd.exe)でpath.moduleのバックスラッシュとダブルクォートの組み合わせが
+    # 引数解析を壊すことがあったため、working_dirに切り出してファイル名だけを渡す
+    command     = "python setup_search_index.py"
+    working_dir = "${path.module}/scripts"
 
     environment = {
       SEARCH_ENDPOINT             = "https://${azurerm_search_service.main.name}.search.windows.net"

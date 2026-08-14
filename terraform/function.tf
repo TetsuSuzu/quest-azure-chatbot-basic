@@ -46,7 +46,10 @@ resource "azurerm_linux_function_app" "main" {
   storage_account_name       = azurerm_storage_account.function_runtime.name
   storage_account_access_key = azurerm_storage_account.function_runtime.primary_access_key
   service_plan_id            = azurerm_service_plan.main.id
-  zip_deploy_file            = data.archive_file.function_package.output_path
+  # zip_deploy_fileはパス文字列の変更しか検知せず、zip中身の変更(関数コードの更新)では
+  # 再デプロイがトリガーされない(実機で確認済みの罠)。初回作成時のみこれで反映され、
+  # 以降のコード変更はnull_resource.function_deploy(下記)で明示的に反映する
+  zip_deploy_file = data.archive_file.function_package.output_path
 
   site_config {
     application_stack {
@@ -81,4 +84,20 @@ resource "azurerm_linux_function_app" "main" {
   timeouts {
     create = "20m"
   }
+}
+
+# azurerm_linux_function_app.mainのzip_deploy_fileはコード変更時に再デプロイをトリガーしない
+# (パス文字列が同じままのため)。archive_fileのハッシュ変更をトリガーに、AWS版のLambda
+# source_code_hashと同じ考え方でaz cliから明示的に再デプロイする
+resource "null_resource" "function_deploy" {
+  triggers = {
+    package_hash = data.archive_file.function_package.output_base64sha256
+  }
+
+  provisioner "local-exec" {
+    command     = "az functionapp deployment source config-zip --resource-group ${azurerm_resource_group.main.name} --name ${azurerm_linux_function_app.main.name} --src function_app.zip --build-remote true --timeout 300"
+    working_dir = "${path.module}/build"
+  }
+
+  depends_on = [azurerm_linux_function_app.main]
 }

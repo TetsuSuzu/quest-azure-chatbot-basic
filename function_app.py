@@ -71,7 +71,7 @@ def _retrieve(question: str) -> list[dict]:
         query_type="semantic",
         semantic_configuration_name="default",
         top=RESULT_COUNT,
-        select=["id", "content", "source_uri", "page_number"],
+        select=["chunk_id", "content", "source_uri", "page_number"],
     )
     return list(results)
 
