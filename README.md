@@ -6,6 +6,10 @@
 
 **使用サービス**: Azure Blob Storage / Azure AI Search / Azure OpenAI Service / Azure Functions / Azure Storage 静的website hosting
 
+**デプロイ実績**: `terraform apply`一発でのデプロイ・動作確認を完了済み（検証用リソースは検証後に削除するため、以下のURLは既に無効な場合がある）。
+- Webフロント: `https://questazurefe535n56.z11.web.core.windows.net/`
+- Function（API）: `https://quest-azure-ask-535n56.azurewebsites.net/api/ask`
+
 ## AWS版との対応表
 
 | AWS版 | Azure版 | 備考 |
@@ -77,6 +81,23 @@ Bedrock Knowledge Baseの「クイック作成」に相当する自動化は、*
 
 AWS版と全く同じサンプルデータ（`sample-docs/`）を使用しているため、問い合わせ例もAWS版README.mdの「問い合わせ例」をそのまま参照。
 
+### 実機での動作確認結果
+
+デプロイしたFunctionへの実際の`curl`結果（`/api/ask`）。
+
+```bash
+curl -X POST https://<function-app-name>.azurewebsites.net/api/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question": "同行者の氏名はどの画面で入力しますか？"}'
+```
+
+```
+同行者の氏名は「予約者情報入力画面（SCR-003）」で入力します。
+同行者人数が1名以上の場合に、人数分の入力欄が動的に表示され、各同行者氏名を入力してください。
+```
+
+`sources`（出典）として`03_screen_spec_booking.pdf`の該当ページと、そのページのプレビュー画像へのBlob SAS URL、会話継続用の`sessionId`が正しく返却されることを確認済み。
+
 ## つまづきポイントとヒント
 
 | つまづきポイント | ヒント |
@@ -85,6 +106,9 @@ AWS版と全く同じサンプルデータ（`sample-docs/`）を使用してい
 | モデルのデプロイが`ServiceModelDeprecating`エラーになる | 指定したモデルバージョンが廃止段階に入っている。`az cognitiveservices model list --location <region>`で`lifecycleStatus`が`GenerallyAvailable`のモデル・バージョンを確認して`terraform/variables.tf`を更新する |
 | インデックスへの取り込みが失敗する | Azure AI Searchのマネージド ID（システム割り当て）に、ドキュメント用StorageへのStorage Blob Data ReaderとAzure OpenAIへのCognitive Services OpenAI Userが付与されているか確認する（`terraform/search.tf`） |
 | ページプレビュー画像が表示されない | FunctionのマネージドIDにStorage Blob Data Reader・Storage Blob Delegatorが付与されているか確認する（`terraform/identity.tf`） |
+| インデックス作成が`Cannot find nested property 'contentFields'`エラーで失敗する | semantic configurationのフィールド名は`prioritizedFields.contentFields`ではなく`prioritizedFields.prioritizedContentFields`が正しい（実機で確認済み。`terraform/scripts/setup_search_index.py`で修正済み） |
+| `/api/ask`が中身のない500エラーを返す | Functionのコードが検索結果に存在しないフィールドを`$select`していないか確認する（実機で発生：インデックスのキーフィールド名は`chunk_id`だが、コード側は`id`を指定していたため、Azure AI Searchが400を返し未処理例外→500になっていた） |
+| Terraformでコードを直しても`terraform apply`で反映されない | `azurerm_linux_function_app`の`zip_deploy_file`はファイルパスの文字列変化しか検知せず、zipの中身の変更（コード修正）では再デプロイがトリガーされない（実機で確認済みの罠）。`terraform/function.tf`の`null_resource.function_deploy`（archive_fileのハッシュをトリガーに`az functionapp deployment source config-zip`を実行）がこれを解決している |
 
 ## 後片付け
 

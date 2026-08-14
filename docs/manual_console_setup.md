@@ -85,7 +85,7 @@ curl -X POST https://<function-app-name>.azurewebsites.net/api/ask \
 |---|---|
 | モデルのデプロイが失敗する | `az cognitiveservices model list --location <region>`でライフサイクルステータスがGenerally Availableのモデル・バージョンを確認する。廃止段階（Deprecating）のモデルは新規デプロイできない（実機で確認済み） |
 | 検索結果に画像内の文字が含まれない | 手順3で「画像の解析」（マルチモーダル解析）を有効にしたか確認する |
-| Functionが403/500を返す | 手順4-6のマネージドIDへのロール付与を確認する |
+| Functionが403/500を返す | 手順4-6のマネージドIDへのロール付与を確認する。また実機では検索結果の`$select`に存在しないフィールド名（`id`）を指定していたため500になったことがある。インデックスのキーフィールド名（`chunk_id`）と一致しているか確認する |
 | セマンティックランカーが使えない | Azure AI Searchの価格レベルがBasic以上か、「セマンティック ランカー」設定で無料枠を有効化したか確認する |
 
 ## 後片付け
