@@ -1,0 +1,5 @@
+azure-functions
+azure-identity
+azure-search-documents>=11.4.0
+azure-storage-blob
+openai
