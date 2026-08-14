@@ -44,10 +44,15 @@ PAGE_PREVIEWS_CONTAINER = os.environ["PAGE_PREVIEWS_CONTAINER"]
 PREVIEW_URL_EXPIRES_IN_MINUTES = 60
 
 # 検索候補は広め(20件)に取り、セマンティックランカー(Bedrockのリランクモデルに相当)で
-# 上位10件に絞り込む。似た項目名を持つ複数の画面が混在するデータではベクトル類似度だけの
-# 絞り込みだと本命のチャンクが漏れることがあるため
+# 上位5件に絞り込む。似た項目名を持つ複数の画面が混在するデータではベクトル類似度だけの
+# 絞り込みだと本命のチャンクが漏れることがあるため候補プールは広めに保つ。
+#
+# AWS版はBedrockのRetrieveAndGenerateが「実際に回答生成へ引用されたチャンクだけ」を
+# citationsとして返すため、検索結果を絞らなくても出典サムネイルは少数に自然と収まる。
+# Azure OpenAIの通常のChat Completions APIにはこの引用トラッキング機能がなく、
+# 検索結果をそのままsourcesにしているため、件数自体を絞ることで挙動を近づけている
 CANDIDATE_COUNT = 20
-RESULT_COUNT = 10
+RESULT_COUNT = 5
 
 SYSTEM_PROMPT = """あなたはJTB情報管理ツールに関する社内ナレッジチャットボットです。以下の検索結果のみを根拠に、ユーザーの質問に日本語で回答してください。検索結果に答えがない場合は、その旨を伝えてください。
 
